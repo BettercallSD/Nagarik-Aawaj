@@ -4,22 +4,19 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\Config;
+
 final class PasswordReset extends Model
 {
-    public const VALID_MINUTES = 30;
-
-    private const MAX_PER_ACCOUNT = 3;  // emails per account in 15 minutes
-    private const MAX_PER_IP = 20;      // emails from one address in an hour
-
     public static function tooManyForAccount(int $userId): bool
     {
         return self::count('user_id = ? AND created_at > NOW() - INTERVAL 15 MINUTE', [$userId])
-            >= self::MAX_PER_ACCOUNT;
+            >= Config::get('password_reset.max_per_account');
     }
 
     public static function tooManyFromIp(string $ip): bool
     {
-        return self::count('requested_ip = ? AND created_at > NOW() - INTERVAL 1 HOUR', [$ip]) >= self::MAX_PER_IP;
+        return self::count('requested_ip = ? AND created_at > NOW() - INTERVAL 1 HOUR', [$ip]) >= Config::get('password_reset.max_per_ip');
     }
 
     /** Makes a new link token. Any older unused link for the account stops working. */
@@ -31,8 +28,8 @@ final class PasswordReset extends Model
         $token = bin2hex(random_bytes(32));
         self::run(
             'INSERT INTO password_resets (user_id, token_hash, requested_ip, expires_at)
-             VALUES (?, ?, ?, NOW() + INTERVAL ' . self::VALID_MINUTES . ' MINUTE)',
-            [$userId, hash('sha256', $token), $ip]
+             VALUES (?, ?, ?, NOW() + INTERVAL ? MINUTE)',
+            [$userId, hash('sha256', $token), $ip, Config::get('password_reset.link_valid_minutes')]
         );
 
         return $token;

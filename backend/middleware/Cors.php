@@ -13,7 +13,7 @@ final class Cors
     /** Returns true when the request was only a browser "preflight" check and is finished. */
     public static function handle(Request $request): bool
     {
-        header('Access-Control-Allow-Origin: ' . Config::get('FRONTEND_ORIGIN', 'http://localhost:5173'));
+        header('Access-Control-Allow-Origin: ' . Config::get('app.frontend_origin'));
         header('Access-Control-Allow-Credentials: true');
         header('Vary: Origin');
 

@@ -38,13 +38,12 @@ final class PasswordController
         $user = User::findActiveByEmail($email);
         if ($user !== null && !PasswordReset::tooManyForAccount($user['id'])) {
             $token = PasswordReset::create($user['id'], $ip);
-            $link = rtrim(Config::get('FRONTEND_ORIGIN', 'http://localhost:5173'), '/')
-                . '/reset-password?token=' . $token;
+            $link = Config::get('app.frontend_origin') . '/reset-password?token=' . $token;
             Mailer::send($user['email'], 'Reset your Nagarik Aawaj password', implode("\n", [
                 "Namaste {$user['full_name']},",
                 '',
                 'Someone asked to reset the password for your Nagarik Aawaj account.',
-                'To choose a new password, open this link within ' . PasswordReset::VALID_MINUTES . ' minutes:',
+                'To choose a new password, open this link within ' . Config::get('password_reset.link_valid_minutes') . ' minutes:',
                 '',
                 $link,
                 '',
@@ -95,9 +94,9 @@ final class PasswordController
 
         $ip = $_SERVER['REMOTE_ADDR'];
         if (LoginAttempt::isBlocked($user['email'], $ip)) {
-            header('Retry-After: ' . LoginAttempt::WINDOW_MINUTES * 60);
-            throw new HttpException(429, 'too_many_attempts', 'Too many wrong passwords. Please try again in '
-                . LoginAttempt::WINDOW_MINUTES . ' minutes.');
+            $minutes = Config::get('login_limits.window_minutes');
+            header('Retry-After: ' . $minutes * 60);
+            throw new HttpException(429, 'too_many_attempts', "Too many wrong passwords. Please try again in $minutes minutes.");
         }
 
         $login = User::findLoginById($user['id']);

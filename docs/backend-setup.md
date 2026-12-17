@@ -48,6 +48,14 @@ Success: `{"success": true, "data": ...}`
 
 Error: `{"success": false, "error": {"code": "...", "message": "..."}}`. Validation errors (422) also have `error.fields`, with one message per field.
 
+## Settings
+
+Every setting is listed in `backend/config/app.php`, with its default value and what it does. Read one in code with `Config::get('database.host')`.
+
+Values that differ between computers come from `backend/.env`: the database password, `APP_DEBUG`, `SESSION_SECURE`, `FRONTEND_ORIGIN` and mail. On a real server, the server's environment variables take their place. Fixed rules, such as the 15-minute lockout or how long a reset link works, are set in `app.php` itself, so they're the same for everyone and change through Git.
+
+To add a setting, add it to `app.php`. If it differs between computers, read it with `Config::env(...)` there and add the line to `.env.example`.
+
 ## How a request travels
 
 `public/index.php` → `routes/api.php` → role and CSRF checks in `middleware/` → a controller → a model → MySQL, then back out as JSON.
