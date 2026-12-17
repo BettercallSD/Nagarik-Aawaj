@@ -39,7 +39,11 @@ final class Auth
         self::startSession();
         // A new id at login makes any id an attacker planted earlier useless.
         session_regenerate_id(true);
-        $_SESSION = ['user_id' => $userId, 'last_seen' => time()];
+        $_SESSION = [
+            'user_id'         => $userId,
+            'session_version' => User::sessionVersion($userId),
+            'last_seen'       => time(),
+        ];
     }
 
     public static function logout(): void
@@ -51,12 +55,15 @@ final class Auth
 
     /**
      * The logged-in user, or null. It is read from the database on every request,
-     * so a deactivated account or a changed ward takes effect immediately.
+     * so a deactivated account, a changed ward or a changed password takes effect
+     * immediately.
      */
     public static function user(): ?array
     {
         self::startSession();
-        $user = isset($_SESSION['user_id']) ? User::find($_SESSION['user_id']) : null;
+        $user = isset($_SESSION['user_id'], $_SESSION['session_version'])
+            ? User::findForSession($_SESSION['user_id'], $_SESSION['session_version'])
+            : null;
 
         return $user !== null && $user['is_active'] ? $user : null;
     }

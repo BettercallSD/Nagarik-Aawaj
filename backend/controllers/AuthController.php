@@ -68,7 +68,7 @@ final class AuthController
 
         LoginAttempt::clear($email, $ip);
         if (password_needs_rehash($login['password_hash'], PASSWORD_DEFAULT)) {
-            User::updatePassword($login['id'], $password);
+            User::rehashPassword($login['id'], $password);
         }
         Auth::login($login['id']);
 

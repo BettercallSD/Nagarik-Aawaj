@@ -29,10 +29,48 @@ final class User extends Model
         return array_map(self::format(...), $rows);
     }
 
+    /**
+     * The user for a login session, or null if the password changed since the
+     * session started (its session_version is then out of date).
+     */
+    public static function findForSession(int $id, int $sessionVersion): ?array
+    {
+        $rows = self::select(
+            'SELECT ' . self::COLUMNS . ' FROM users WHERE id = ? AND session_version = ?',
+            [$id, $sessionVersion]
+        );
+
+        return $rows === [] ? null : self::format($rows[0]);
+    }
+
     /** Only for checking a password at login. */
     public static function findLogin(string $email): ?array
     {
-        return self::select('SELECT id, password_hash, is_active FROM users WHERE email = ?', [$email])[0] ?? null;
+        return self::select(
+            'SELECT id, email, password_hash, is_active, session_version FROM users WHERE email = ?',
+            [$email]
+        )[0] ?? null;
+    }
+
+    /** Only for checking a password before changing it. */
+    public static function findLoginById(int $id): ?array
+    {
+        return self::select(
+            'SELECT id, email, password_hash, is_active, session_version FROM users WHERE id = ?',
+            [$id]
+        )[0] ?? null;
+    }
+
+    public static function findActiveByEmail(string $email): ?array
+    {
+        $rows = self::select('SELECT ' . self::COLUMNS . ' FROM users WHERE email = ? AND is_active = 1', [$email]);
+
+        return $rows === [] ? null : self::format($rows[0]);
+    }
+
+    public static function sessionVersion(int $id): int
+    {
+        return (int) (self::select('SELECT session_version FROM users WHERE id = ?', [$id])[0]['session_version'] ?? 0);
     }
 
     public static function create(
@@ -70,9 +108,19 @@ final class User extends Model
         );
     }
 
-    public static function updatePassword(int $id, string $password): void
+    /** Only for upgrading the hash format at login. Other logins keep working. */
+    public static function rehashPassword(int $id, string $password): void
     {
         self::run('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), $id]);
+    }
+
+    /** A real password change: every existing login of this account is ended. */
+    public static function changePassword(int $id, string $password): void
+    {
+        self::run(
+            'UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?',
+            [password_hash($password, PASSWORD_DEFAULT), $id]
+        );
     }
 
     private static function format(array $user): array

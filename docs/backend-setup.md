@@ -52,6 +52,18 @@ Error: `{"success": false, "error": {"code": "...", "message": "..."}}`. Validat
 
 `public/index.php` → `routes/api.php` → role and CSRF checks in `middleware/` → a controller → a model → MySQL, then back out as JSON.
 
+## Updating after a pull
+
+When a teammate adds a migration (for example `006_create_password_resets.sql`), run this once after `git pull`:
+
+```powershell
+php backend/bin/migrate.php
+```
+
+Also compare `backend/.env.example` with your `backend/.env` and copy over any new lines, such as `MAIL_DRIVER=log`.
+
+After migration 006, everyone who was logged in has to log in again. That's expected.
+
 ## Changing the database
 
 Never edit a migration a teammate has already run. Add the next numbered file in `database/migrations/` and run `php backend/bin/migrate.php`.

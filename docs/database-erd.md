@@ -13,6 +13,7 @@ erDiagram
     users ||--o{ complaint_images : uploads
     users ||--o{ complaint_history : acts
     users ||--o{ complaint_assignments : "assigns / is assigned"
+    users ||--o{ password_resets : requests
     complaint_categories ||--o{ complaints : classifies
     complaints ||--o{ complaint_images : has
     complaints ||--o{ complaint_history : records
@@ -28,8 +29,10 @@ The column definitions are in `database/migrations/`.
 - **Statuses are an ENUM.** The lifecycle is fixed and the code depends on it, so the database rejects any other value.
 - **`complaints.ward_id` and `complaint_assignments` both exist.** The first answers "who has it now?" quickly. The second keeps every earlier owner and the reason for each move, which is how a reassigned complaint stays tracked.
 - **Images are files, not database blobs.** The database stores only the path.
-- **Foreign keys have no `ON DELETE CASCADE`.** Deleting a user must not erase complaints. Set `users.is_active = 0` instead.
+- **Foreign keys have no `ON DELETE CASCADE`.** Deleting a user must not erase complaints. Set `users.is_active = 0` instead. The one exception is `password_resets`: those rows are only short-lived links, so they go with the user.
 - **`(ward_id, status)` is indexed** because the staff queue filters on exactly those two columns.
+- **`password_resets` stores a hash of each link's token, not the token.** Someone who reads the table still can't reset a password. Each link expires after 30 minutes and works once.
+- **`users.session_version` goes up when the password changes.** Every login remembers the number it started with, so logins on other devices end at once.
 - **`login_attempts` stands alone.** It counts failed logins to slow down password guessing, including for emails that have no account, so it cannot point at `users`.
 
 ## Decisions for the team to confirm
