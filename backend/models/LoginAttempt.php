@@ -28,6 +28,12 @@ final class LoginAttempt extends Model
         self::run('INSERT INTO login_attempts (email, ip_address) VALUES (?, ?)', [$email, $ip]);
     }
 
+    /** After a password reset the account's lockout ends, from every address. */
+    public static function clearAccount(string $email): void
+    {
+        self::run('DELETE FROM login_attempts WHERE email = ?', [$email]);
+    }
+
     public static function clear(string $email, string $ip): void
     {
         self::run('DELETE FROM login_attempts WHERE email = ? AND ip_address = ?', [$email, $ip]);
