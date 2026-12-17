@@ -16,7 +16,7 @@ final class Database
     {
         if (self::$connection === null) {
             try {
-                self::$connection = self::connect(Config::get('DB_NAME', 'nagarik_awaaz'));
+                self::$connection = self::connect(Config::get('database.name'));
             } catch (PDOException $e) {
                 error_log('Database connection failed: ' . $e->getMessage());
                 throw new HttpException(503, 'database_unavailable', 'The database is not available.', previous: $e);
@@ -31,14 +31,14 @@ final class Database
     {
         $dsn = sprintf(
             'mysql:host=%s;port=%s;charset=utf8mb4',
-            Config::get('DB_HOST', '127.0.0.1'),
-            Config::get('DB_PORT', '3306')
+            Config::get('database.host'),
+            Config::get('database.port')
         );
         if ($database !== null) {
             $dsn .= ";dbname=$database";
         }
 
-        $pdo = new PDO($dsn, Config::get('DB_USER', 'root'), Config::get('DB_PASSWORD'), [
+        $pdo = new PDO($dsn, Config::get('database.user'), Config::get('database.password'), [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             // Use MySQL's real prepared statements: SQL and values travel separately.

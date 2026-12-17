@@ -25,4 +25,4 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
-App\Core\Config::load(dirname(__DIR__) . '/.env');
+App\Core\Config::load(dirname(__DIR__) . '/.env', __DIR__ . '/app.php');

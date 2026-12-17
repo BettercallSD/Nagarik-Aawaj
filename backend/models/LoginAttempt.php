@@ -4,23 +4,21 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Core\Config;
+
 final class LoginAttempt extends Model
 {
-    public const WINDOW_MINUTES = 15;
-
-    private const MAX_PER_ACCOUNT = 5;
-    private const MAX_PER_IP = 50; // higher, because a whole campus can share one address
-
     public static function isBlocked(string $email, string $ip): bool
     {
         $counts = self::select(
             'SELECT COUNT(*) AS from_ip, COALESCE(SUM(email = ?), 0) AS for_account
              FROM login_attempts
-             WHERE ip_address = ? AND created_at > NOW() - INTERVAL ' . self::WINDOW_MINUTES . ' MINUTE',
-            [$email, $ip]
+             WHERE ip_address = ? AND created_at > NOW() - INTERVAL ? MINUTE',
+            [$email, $ip, Config::get('login_limits.window_minutes')]
         )[0];
 
-        return $counts['for_account'] >= self::MAX_PER_ACCOUNT || $counts['from_ip'] >= self::MAX_PER_IP;
+        return $counts['for_account'] >= Config::get('login_limits.max_per_account')
+            || $counts['from_ip'] >= Config::get('login_limits.max_per_ip');
     }
 
     public static function record(string $email, string $ip): void

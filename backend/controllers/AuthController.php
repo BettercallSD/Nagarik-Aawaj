@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Config;
 use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
@@ -46,9 +47,9 @@ final class AuthController
 
         $ip = $_SERVER['REMOTE_ADDR'];
         if (LoginAttempt::isBlocked($email, $ip)) {
-            header('Retry-After: ' . LoginAttempt::WINDOW_MINUTES * 60);
-            throw new HttpException(429, 'too_many_attempts', 'Too many failed logins. Please try again in '
-                . LoginAttempt::WINDOW_MINUTES . ' minutes.');
+            $minutes = Config::get('login_limits.window_minutes');
+            header('Retry-After: ' . $minutes * 60);
+            throw new HttpException(429, 'too_many_attempts', "Too many failed logins. Please try again in $minutes minutes.");
         }
 
         $login = User::findLogin($email);

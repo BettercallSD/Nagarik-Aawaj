@@ -15,7 +15,7 @@ final class Mailer
 {
     public static function send(string $to, string $subject, string $body): void
     {
-        $driver = Config::get('MAIL_DRIVER', 'log');
+        $driver = Config::get('mail.driver');
         if ($driver !== 'log') {
             throw new RuntimeException("MAIL_DRIVER '$driver' is not supported yet. Use log.");
         }
@@ -25,7 +25,7 @@ final class Mailer
             throw new RuntimeException("Cannot create $folder");
         }
 
-        $from = Config::get('MAIL_FROM', 'no-reply@nagarik-aawaj.local');
+        $from = Config::get('mail.from');
         $message = sprintf(
             "----- %s -----\nFrom: %s\nTo: %s\nSubject: %s\n\n%s\n\n",
             date('Y-m-d H:i:s'),

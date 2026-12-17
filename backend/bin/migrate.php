@@ -27,7 +27,7 @@ function runFile(PDO $pdo, string $file): void
     }
 }
 
-$name = Config::get('DB_NAME', 'nagarik_awaaz');
+$name = Config::get('database.name');
 if (!preg_match('/^\w+$/D', $name)) {
     exit("DB_NAME may only contain letters, numbers and underscores.\n");
 }
